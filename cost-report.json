@@ -1,30 +1,30 @@
 {
- "label": "點點玩聲音 片尾卡片樣式",
- "since": "2026-11-23T07:11:44.711139+00:00",
- "until": "2026-11-23T07:14:05.054636+00:00",
+ "label": "點點玩聲音 搬到 garyhsieh",
+ "since": "2026-11-23T07:14:05.054636+00:00",
+ "until": "2026-11-23T07:32:01.130788+00:00",
  "claude": {
   "rows": [
    {
     "model": "claude-opus-5-5",
     "priced_as": "claude-opus-5-5",
-    "turns": 7,
-    "input": 16,
-    "output": 4714,
-    "cache_read": 1347700,
+    "turns": 31,
+    "input": 62,
+    "output": 14121,
+    "cache_read": 3342211,
     "cache_write_5m": 0,
-    "cache_write_1h": 7454,
-    "usd": 0.42
+    "cache_write_1h": 90179,
+    "usd": 1.67
    }
   ],
   "total": {
-   "turns": 7,
-   "input": 16,
-   "output": 4714,
-   "cache_read": 1347700,
+   "turns": 31,
+   "input": 62,
+   "output": 14121,
+   "cache_read": 3342211,
    "cache_write_5m": 0,
-   "cache_write_1h": 7454
+   "cache_write_1h": 90179
   },
-  "usd": 0.42,
+  "usd": 1.67,
   "transcripts": 1
  },
  "higgsfield": {
@@ -33,7 +33,7 @@
   "usd_per_credit": 0.053,
   "usd": 0.0
  },
- "total_usd": 0.42,
+ "total_usd": 1.67,
  "deliverables": [],
  "note": ""
 }
