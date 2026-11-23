@@ -79,7 +79,9 @@
   .tool.off { opacity: .5; }
   .progress { position: fixed; left: 0; right: 0; bottom: 0; height: 4px; background: rgba(0,0,0,.06); z-index: 2; }
   .progress i { display: block; height: 100%; width: 0; background: var(--red); opacity: .7; }
-  .chip { position: fixed; left: 50%; bottom: max(16px, env(safe-area-inset-bottom)); transform: translateX(-50%); background: var(--glass); color: var(--glass-ink);
+  /* page number sits top-left (tools are top-right): the bottom centre is where the subtitles are drawn,
+     and on landscape phones the book fills the full height, so there is no letterbox below to hold it */
+  .chip { position: fixed; left: max(12px, env(safe-area-inset-left)); top: max(12px, env(safe-area-inset-top)); background: var(--glass); color: var(--glass-ink);
           padding: 6px 14px; border-radius: 999px; font-size: 13px; font-variant-numeric: tabular-nums; backdrop-filter: blur(8px); z-index: 3; }
   @media (max-width: 600px) { .arrow { width: 52px; height: 52px; } .tool { width: 42px; height: 42px; } }
 
