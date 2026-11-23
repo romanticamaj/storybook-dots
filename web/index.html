@@ -1,0 +1,470 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#f5f2eb">
+<title>點點玩聲音 互動繪本</title>
+<meta name="description" content="《點點玩聲音》（赫威・托雷 文・圖，上誼文化）親子共讀沉浸式互動重製版：跟著口白一起按點點、一起發出聲音。">
+<style>
+  @font-face { font-family: "ChenYuluoyan 2.0 Thin"; src: url("fonts/ChenYuluoyan-2.0-Thin.ttf") format("truetype"); font-display: block; }
+  :root {
+    --paper: #f5f2eb; --ink: #211e1b; --muted: #6b655d; --line: rgba(33,30,27,.14);
+    --blue: #1c46a8; --red: #d7281f; --yellow: #f2be1a; --card: #fbfaf6;
+    --glass: rgba(251,250,246,.78); --glass-ink: #211e1b;
+    --hand: "ChenYuluoyan 2.0 Thin", "Microsoft JhengHei", sans-serif;
+    --ui: -apple-system, "Segoe UI", "Microsoft JhengHei", "PingFang TC", "Noto Sans TC", sans-serif;
+    --bg: var(--paper);
+  }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) { --ink: #f2eee6; --muted: #b5ada1; --line: rgba(242,238,230,.16); --card: #2a2723; }
+  }
+  :root[data-theme="dark"] { --ink: #f2eee6; --muted: #b5ada1; --line: rgba(242,238,230,.16); --card: #2a2723; }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; height: 100%; overflow: hidden; background: var(--bg); color: var(--ink); font-family: var(--ui);
+               -webkit-tap-highlight-color: transparent; transition: background-color .5s; overscroll-behavior: none; }
+  body.blue { --bg: #2a55b5; }
+  button { font: inherit; color: inherit; cursor: pointer; }
+
+  /* the book fills the screen; letterbox takes the page colour so it disappears */
+  canvas { position: fixed; left: 50%; top: 50%; transform: translate(-50%, -50%); width: min(100vw, calc(100dvh * 16 / 9)); height: auto;
+           aspect-ratio: 16 / 9; display: block; touch-action: manipulation; cursor: pointer; }
+
+  /* floating controls: appear on movement / tap, melt away when the story is playing */
+  .ui { transition: opacity .45s; }
+  body.idle .ui { opacity: 0; pointer-events: none; }
+  .arrow { position: fixed; top: 50%; transform: translateY(-50%); width: 64px; height: 64px; border-radius: 50%; border: 0; z-index: 3;
+           background: var(--glass); color: var(--glass-ink); box-shadow: 0 6px 24px rgba(0,0,0,.14); display: grid; place-items: center; backdrop-filter: blur(8px); }
+  .arrow svg { width: 30px; height: 30px; }
+  .arrow:hover { transform: translateY(-50%) scale(1.06); }
+  #prev { left: max(14px, env(safe-area-inset-left)); }
+  #next { right: max(14px, env(safe-area-inset-right)); }
+  #next.wait { animation: nudge 1.2s ease-in-out infinite; opacity: 1 !important; pointer-events: auto !important; }
+  /* end of the book: the episode on YouTube (opens a new tab) */
+  #yt { position: fixed; left: 50%; bottom: max(12px, env(safe-area-inset-bottom)); transform: translateX(-50%); z-index: 4;
+        width: max-content; max-width: calc(100vw - 32px); display: flex; align-items: center; gap: 12px; padding: 6px 16px 6px 6px; border-radius: 14px;
+        background: rgba(251,250,246,.42); color: var(--glass-ink); text-decoration: none; box-shadow: 0 4px 18px rgba(0,0,0,.12);
+        animation: ytIn .6s ease-out; }
+  #yt[hidden] { display: none; }
+  #yt img { width: 150px; aspect-ratio: 16 / 9; object-fit: cover; border-radius: 10px; flex: none; }
+  #yt .t { min-width: 0; display: grid; gap: 4px; font-family: "Microsoft JhengHei", sans-serif; }
+  #yt .s { font-size: 13px; opacity: .7; }
+  #yt .n { font: 600 22px/1.15 "ChenYuluoyan 2.0 Thin", "Microsoft JhengHei", sans-serif; }
+  #yt .b { justify-self: start; display: inline-flex; align-items: center; gap: 6px; background: #e52d27; color: #fff; border-radius: 999px;
+           padding: 7px 14px; font-size: 14px; font-weight: 700; }
+  #yt .b svg { width: 16px; height: 16px; }
+  #yt:hover .b { filter: brightness(1.08); }
+  @media (max-width: 480px) { #yt img { width: 116px; } #yt .n { font-size: 18px; } }
+  /* short landscape phones: the credits line sits low in the frame → tuck the card into the corner, compact */
+  @media (max-height: 500px) and (orientation: landscape) {
+    #yt { left: auto; right: max(12px, env(safe-area-inset-right)); transform: none; animation-name: ytInR; padding: 4px 12px 4px 4px; gap: 8px; }
+    #yt img { width: 92px; } #yt .s { display: none; } #yt .n { font-size: 16px; } #yt .b { padding: 5px 10px; font-size: 12px; } }
+  @keyframes ytInR { from { opacity: 0; transform: translateY(16px); } }
+  body.ended .chip { opacity: 0; pointer-events: none; }
+  @keyframes ytIn { from { opacity: 0; transform: translate(-50%, 16px); } }
+  /* free-play stops: the child decides when to move on */
+  #cont { position: fixed; right: max(18px, env(safe-area-inset-right)); bottom: max(18px, env(safe-area-inset-bottom)); z-index: 4;
+          border: 0; border-radius: 999px; padding: 14px 26px 14px 30px; font: 600 22px/1 "ChenYuluoyan 2.0 Thin", "Microsoft JhengHei", sans-serif;
+          background: var(--glass); color: var(--glass-ink); box-shadow: 0 6px 24px rgba(0,0,0,.18); backdrop-filter: blur(8px);
+          display: flex; align-items: center; gap: 8px; animation: contIn .5s ease-out, contPulse 1.6s ease-in-out .5s infinite; }
+  #cont[hidden] { display: none; }
+  #cont svg { width: 22px; height: 22px; }
+  @keyframes contIn { from { opacity: 0; transform: translateY(12px); } }
+  @keyframes contPulse { 50% { transform: scale(1.06); } }
+  @keyframes nudge { 50% { transform: translateY(-50%) translateX(6px); } }
+  .tools { position: fixed; top: max(12px, env(safe-area-inset-top)); right: max(12px, env(safe-area-inset-right)); display: flex; gap: 8px; z-index: 3; }
+  .tool { width: 46px; height: 46px; border-radius: 50%; border: 0; background: var(--glass); color: var(--glass-ink); display: grid; place-items: center;
+          box-shadow: 0 4px 16px rgba(0,0,0,.12); backdrop-filter: blur(8px); }
+  .tool svg { width: 22px; height: 22px; }
+  .tool.off { opacity: .5; }
+  .progress { position: fixed; left: 0; right: 0; bottom: 0; height: 4px; background: rgba(0,0,0,.06); z-index: 2; }
+  .progress i { display: block; height: 100%; width: 0; background: var(--red); opacity: .7; }
+  .chip { position: fixed; left: 50%; bottom: max(16px, env(safe-area-inset-bottom)); transform: translateX(-50%); background: var(--glass); color: var(--glass-ink);
+          padding: 6px 14px; border-radius: 999px; font-size: 13px; font-variant-numeric: tabular-nums; backdrop-filter: blur(8px); z-index: 3; }
+  @media (max-width: 600px) { .arrow { width: 52px; height: 52px; } .tool { width: 42px; height: 42px; } }
+
+  /* splash + info */
+  .veil { position: fixed; inset: 0; display: grid; place-items: center; background: color-mix(in srgb, var(--paper) 72%, transparent); backdrop-filter: blur(8px); padding: 16px; z-index: 5; }
+  .veil[hidden] { display: none; }
+  .card { width: min(640px, 100%); max-height: calc(100dvh - 32px); overflow: auto; background: var(--card); border-radius: 18px; padding: 28px 26px; box-shadow: 0 20px 60px rgba(0,0,0,.18); }
+  .dots { display: flex; gap: 14px; justify-content: center; margin-bottom: 6px; }
+  .dots b { width: 26px; height: 26px; border-radius: 50%; display: block; }
+  h1 { font-family: var(--hand); font-weight: 400; font-size: 54px; text-align: center; margin: 4px 0 2px; letter-spacing: .04em; -webkit-text-stroke: 1.2px currentColor; }
+  .sub { text-align: center; color: var(--muted); margin: 0 0 18px; font-size: 15px; }
+  .credit { border-top: 1px solid var(--line); border-bottom: 1px solid var(--line); padding: 14px 4px; font-size: 14.5px; line-height: 1.75; }
+  .credit b { font-weight: 600; }
+  .credit small { color: var(--muted); display: block; font-size: 12.5px; line-height: 1.6; margin-top: 6px; }
+  .go { display: block; margin: 20px auto 6px; border: 0; background: var(--blue); color: #fff; font-size: 18px; padding: 14px 34px; border-radius: 999px; }
+  .go:disabled { opacity: .6; }
+  .hint { text-align: center; font-size: 13px; color: var(--muted); margin: 8px 0 0; line-height: 1.6; }
+  .info h2 { font-family: var(--hand); font-weight: 400; font-size: 30px; margin: 22px 0 8px; -webkit-text-stroke: .7px currentColor; }
+  .info h2:first-of-type { margin-top: 0; }
+  .info p, .info li { font-size: 14.5px; line-height: 1.7; }
+  .info ul { padding-left: 1.2em; margin: 6px 0; }
+  .info code { font-size: 13px; background: var(--line); padding: 1px 5px; border-radius: 5px; }
+  .swatches { display: flex; flex-wrap: wrap; gap: 10px; margin: 8px 0; }
+  .swatches span { display: flex; align-items: center; gap: 6px; font-size: 13px; font-variant-numeric: tabular-nums; }
+  .swatches span::before { content: ""; width: 22px; height: 22px; border-radius: 50%; background: var(--c); box-shadow: inset 0 0 0 1px rgba(0,0,0,.1); }
+  .close { float: right; width: 40px; height: 40px; border: 0; background: var(--line); border-radius: 50%; font-size: 20px; }
+</style>
+</head>
+<body class="idle">
+<canvas id="cv" width="1920" height="1080" aria-label="互動繪本畫面：點畫面上的點點會發出聲音"></canvas>
+
+<button class="arrow ui" id="prev" title="上一頁（←）" aria-label="上一頁"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg></button>
+<button class="arrow ui" id="next" title="下一頁（→）" aria-label="下一頁"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M9 5l7 7-7 7"/></svg></button>
+<div class="tools ui">
+  <button class="tool" id="play" title="暫停／繼續（空白鍵）" aria-label="暫停／繼續"><svg viewBox="0 0 24 24" fill="currentColor" id="playIcon"><path d="M7 5h4v14H7zM13 5h4v14h-4z"/></svg></button>
+  <button class="tool" id="gateBtn" title="互動模式：故事會停下來等你按（關掉＝自動播放）" aria-label="互動模式"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M9 11V5.5a1.5 1.5 0 0 1 3 0V10m0-1.5a1.5 1.5 0 0 1 3 0V11m0-1a1.5 1.5 0 0 1 3 0v4.5a6 6 0 0 1-6 6h-.6a6 6 0 0 1-4.9-2.5L4.3 14a1.5 1.5 0 0 1 2.4-1.8L9 15"/></svg></button>
+  <button class="tool" id="music" title="背景音樂" aria-label="背景音樂"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M9 17.5A2.5 2.5 0 1 1 7 15V5l12-2v11.5A2.5 2.5 0 1 1 17 12V6.3L9 7.6z"/></svg></button>
+  <button class="tool" id="fs" title="全螢幕" aria-label="全螢幕"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg></button>
+  <button class="tool" id="infoBtn" title="重製來源與技術說明" aria-label="重製來源與技術說明"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="M12 11v6M12 7.5v.5" stroke-linecap="round"/></svg></button>
+</div>
+<a id="yt" hidden href="https://youtu.be/spiZiILeJXw" target="_blank" rel="noopener">
+  <img src="img/cover.jpg" alt="《點點玩聲音》YouTube 影片封面">
+  <span class="t"><span class="s">樂佬說故事｜完整影片</span><span class="n">《點點玩聲音》</span>
+    <span class="b"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M8 5v14l11-7z"/></svg>到 YouTube 看</span></span>
+</a>
+<button id="cont" hidden aria-label="下一段">下一段<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M9 5l7 7-7 7"/></svg></button>
+<div class="chip ui" id="chip">1 / 32</div>
+<div class="progress"><i id="bar"></i></div>
+
+<div class="veil" id="splash">
+  <div class="card">
+    <div class="dots"><b style="background:var(--blue)"></b><b style="background:var(--red)"></b><b style="background:var(--yellow)"></b></div>
+    <h1>點點玩聲音</h1>
+    <p class="sub">親子共讀互動繪本 · 跟著口白一起按點點、一起發出聲音</p>
+    <div class="credit" id="credit"></div>
+    <button class="go" id="go" disabled>載入中…</button>
+    <p class="hint">故事會停下來等你：點一點、依序按、或快快按，點點才會說「喔！」<br>想回去看就按左邊的箭頭。</p>
+  </div>
+</div>
+
+<div class="veil" id="info" hidden>
+  <div class="card info" role="dialog" aria-label="重製來源與技術說明">
+    <button class="close" id="infoClose" aria-label="關閉">×</button>
+    <h2>重製來源</h2>
+    <div class="credit" id="credit2" style="border:0;padding:0"></div>
+    <h2>怎麼做出來的</h2>
+    <p>整本書沒有用任何影片或 AI 生圖，每一格畫面都是瀏覽器即時用程式畫出來的，並且跟著口白的時間走。</p>
+    <ul>
+      <li><b>即時繪製</b>：HTML Canvas 2D，1920×1080 畫布。每一格畫面都是「口白第幾秒」的純函式 <code>renderAt(t)</code>，同一份程式能邊聽邊看、能互動，也能逐格輸出成影片。</li>
+      <li><b>顏料質感</b>：從原書照片擷取廣告顏料（gouache）的筆刷紋理，消除拍照光線不均，再依紅、藍、黃各色重新上色，點點邊緣的手繪抖動、乾刷刷痕都是書上原本的筆觸。</li>
+      <li><b>筆刷筆觸</b>：扁平筆刷的帶狀筆觸（Catmull-Rom 曲線＋筆毛紋理條），轉彎處粗細變化、筆尾乾刷散開，紅疊藍會變深；圓珠筆塗鴉圈以向量多圈繪製。</li>
+      <li><b>按壓互動</b>：沒有卡通手指，按下時點點微微下沉、留下指紋，再從邊緣擴散出聲波圈。</li>
+      <li><b>互動關卡</b>：口白一個字都不剪，完整播放。每段都是「說明 → 口白示範的『喔』→ 留給小朋友的停頓 → 稱讚」，故事就停在那個停頓等你：輕點發光的點點（大聲的喔、最長的喔、發抖、哭哭、吼叫比賽、扭蛋機……）、依序按（例如越來越大聲、越來越小聲），或快快連按（好多的喔、搔癢、吵架、編歌、煙火）。你按下去時，點點會用這一頁口白剪出來的「喔」回答，大小聲照當下情境；說完後故事接著稱讚、往下讀。全書 30 個互動停點；右上角 ✋ 可切換成不停的自動播放。</li>
+      <li><b>點點的聲音</b>：每一頁的「喔／啊／哇嗚」都剪自那一頁口白自己的聲音（冷冷那頁會發抖、機器人那頁是機器人聲）。每頁保留 3–5 個由小聲到大聲的樣本，依你按的點點在畫面上的大小挑選：小點點輕輕說、大點點大聲說；原本的輕重以 60 % 壓縮保留，悄悄話仍是悄悄話。</li>
+      <li><b>聲音對時</b>：WhisperX 逐字強制對齊（字幕每個字的起點）、spectral-flux 與能量雙重音節起點偵測（每一聲「喔！」的命中點）、60 Hz 響度包絡驅動點點大小與筆刷速度；「喔」與「啊」用共振峰頻譜重心分辨。自動檢查器雙向比對：每個畫面命中都對到音節（ITU-R BT.1359：畫面最多早 45 ms、晚 125 ms），每個獨立音節也都有畫面。</li>
+      <li><b>鏡頭</b>：關鍵影格攝影機（推近、平移、緩動），一次只聚焦正在互動的元素。</li>
+      <li><b>背景音樂閃避（ducking）</b>：Web Audio API，人聲出現時背景音樂自動降低，attack 100 ms、release 300 ms，人聲結束後音量回來；音樂以 AudioBuffer 無縫循環。</li>
+      <li><b>字型</b>：辰宇落雁體，同色圓角描邊加粗，模擬簽字筆手寫；網頁版只保留書中用到的字（9.5 MB → 0.4 MB）。</li>
+      <li><b>影片版</b>：Playwright 無頭 Chromium 逐格擷取同一份畫面程式，四路平行算圖後以 FFmpeg 編碼 H.264。</li>
+    </ul>
+    <h2>採色</h2>
+    <div class="swatches">
+      <span style="--c:#1c46a8">藍 #1c46a8</span><span style="--c:#d7281f">紅 #d7281f</span><span style="--c:#f2be1a">黃 #f2be1a</span>
+      <span style="--c:#ea4a24">橘紅 #ea4a24</span><span style="--c:#5a3a98">紫 #5a3a98</span><span style="--c:#f5f2eb">紙 #f5f2eb</span><span style="--c:#211e1b">墨 #211e1b</span>
+    </div>
+    <p style="color:var(--muted);font-size:13px">製作：樂佬說故事（口白・配樂・互動重製）</p>
+  </div>
+</div>
+
+<script>window.VIDEO_GATES = false;</script>
+<script src="js/env.js"></script>
+<script src="js/taps.js"></script>
+<script src="lab/tex.js"></script>
+<script src="lab/style.js"></script>
+<script src="js/core.js"></script>
+<script src="js/scenes/manifest.js"></script>
+<script>
+(async () => {
+  const $ = id => document.getElementById(id);
+  const B = window.BOOK, cv = $('cv'), ctx = cv.getContext('2d');
+  const CREDIT_HTML = `<b>《點點玩聲音》</b><br>文・圖／赫威・托雷（Hervé Tullet）　譯／周婉湘<br>出版／上誼文化實業股份有限公司
+    <small>原著 <i>Oh! Un livre qui fait des sons</i> © Éditions Bayard, 2017 · 繁體中文版 © Hsinex International Corporation, 2017<br>
+    本網頁為親子共讀之重製版：插畫與文字版權屬原作者及出版社所有；口白、配樂與互動製作為樂佬說故事。喜歡這個故事，歡迎支持正版繪本！</small>`;
+  $('credit').innerHTML = CREDIT_HTML; $('credit2').innerHTML = CREDIT_HTML;
+
+  for (const f of window.SCENE_FILES) {
+    await new Promise(res => { const s = document.createElement('script'); s.src = 'js/scenes/' + f; s.onload = res; s.onerror = res; document.head.appendChild(s); });
+  }
+  window.sortScenes();
+  await document.fonts.load('48px "ChenYuluoyan 2.0 Thin"', '點點玩聲音喔啊');
+  B.buildPaper();
+  await STYLE.initStyle({ variant: 'photo' });
+  const PAGES = B.SCENES.filter(s => s.t0 >= 0);
+  const END = PAGES[PAGES.length - 1].t1;
+  const YT_AT = 701.2;     // the last line 「聲音大冒險吧！」 is gone (700.9); the OS then runs ~23 s of silence — show the YouTube card now
+
+  // ---------- audio ----------
+  const os = new Audio('audio/os.mp3'); os.preload = 'auto';
+  let AC = null, bgmGain = null, tapGain = null, bgmEl = null, bgmOn = true;
+  // levels: narration −16 LUFS (normalised file) · BGM bed −24 LUFS, ducked −34 LUFS (bgm.mp3 is −18.3 LUFS)
+  const BGM_LEVEL = 0.52, DUCK_LEVEL = 0.165, ATTACK = 0.100, RELEASE = 0.300, HOLD = 0.12;
+  async function initAudio() {
+    AC = new (window.AudioContext || window.webkitAudioContext)();
+    bgmGain = AC.createGain(); bgmGain.gain.value = 0; bgmGain.connect(AC.destination);
+    tapGain = AC.createGain(); tapGain.gain.value = 1; tapGain.connect(AC.destination);
+    try {
+      const buf = await fetch('audio/bgm.mp3').then(r => r.arrayBuffer()).then(b => AC.decodeAudioData(b));
+      const src = AC.createBufferSource(); src.buffer = buf; src.loop = true; src.connect(bgmGain); src.start();
+    } catch (e) { bgmEl = new Audio('audio/bgm.mp3'); bgmEl.loop = true; bgmEl.volume = 0; bgmEl.play().catch(() => {}); }
+    bgmGain.gain.setTargetAtTime(BGM_LEVEL, AC.currentTime, .4);
+  }
+
+  // ---------- contextual tap sounds ----------
+  // each page carries 1–5 of its own 喔 (and 啊) sorted quiet → loud; the dot's size on screen picks one
+  const BUF = new Map();
+  const load = f => { if (!BUF.has(f)) BUF.set(f, fetch('audio/taps/' + f).then(r => r.arrayBuffer()).then(b => AC.decodeAudioData(b)).catch(() => null)); return BUF.get(f); };
+  function prefetch(i) { for (const p of [PAGES[i], PAGES[i + 1]]) { const e = p && TAPS.scenes[p.id]; if (e && AC) Object.values(e).flat().forEach(s => load(s.f)); } }
+  const KIND = c => c === B.C.red || c === '#6b3b93' ? 'a' : c === B.C.yellow || c === '#e2802b' ? 'w' : 'o';
+  const WORD = { o: '喔！', a: '啊！', w: '哇嗚！' };
+  let tapUntil = 0;
+  const sizeQ = h => { const V = B.HITS.filter(v => v.x + v.r > 0 && v.x - v.r < B.W); const rs = V.map(v => v.r), lo = Math.min(...rs, h.r), hi = Math.max(...rs, h.r); return hi - lo < 8 ? Math.min(1, h.r / 220) : (h.r - lo) / (hi - lo); };
+  // q 0…1 → target level relative to the narration's syllable level (TAPS.ref, 90th-pct 20 ms RMS):
+  //   0 = whisper (−13 dB) · .5 = normal (−6 dB) · 1 = loud (+1 dB). The sample picks the voice (soft / shouted),
+  //   the gain makes it land exactly on the target; never above −1.5 dBFS peak.
+  const tapTarget = q => TAPS.ref - 13 + 14 * q;
+  let lastF = null;
+  function tapPlan(set, q, f, vary) {
+    let i = Math.round(q * (set.length - 1));
+    if (vary && set.length > 1) { const c = [i - 1, i, i + 1].filter(j => j >= 0 && j < set.length && set[j].f !== lastF); i = c[Math.floor(Math.random() * c.length)] ?? i; }
+    const s = (f && set.find(x => x.f === f)) || set[i];   // f: a step may name its sample
+    const gdb = Math.min(tapTarget(q) - s.lv, -1.5 - s.pk);
+    return { s, gain: Math.pow(10, gdb / 20), out: s.lv + gdb, peak: s.pk + gdb };
+  }
+  async function playTap(sceneId, kind, q, f, vary) {
+    if (!AC) return 0;
+    const set = (TAPS.scenes[sceneId] || {})[kind] || TAPS.fallback[kind] || TAPS.fallback.o;
+    const { s, gain } = tapPlan(set, q, f, vary); lastF = s.f;
+    window.__lastTap = { sceneId, kind, q: +q.toFixed(2), f: s.f, db: s.db };
+    const buf = await load(s.f); if (!buf) return 0;
+    const src = AC.createBufferSource(), g = AC.createGain();
+    g.gain.value = gain;
+    src.buffer = buf; src.connect(g); g.connect(tapGain); src.start();
+    tapUntil = performance.now() / 1000 + buf.duration;
+    return buf.duration;
+  }
+
+  // sidechain ducking: narration at the playhead, or a tap sample → duck (attack 100 ms / release 300 ms)
+  let ducked = false, lastVoice = -1, elVol = 0, lastTarget = -1;
+  function duck() {
+    const now = performance.now() / 1000;
+    if ((!os.paused && env(os.currentTime + .02) > .12) || now < tapUntil) lastVoice = now;
+    const want = (now - lastVoice) < HOLD, target = !bgmOn ? 0 : want ? DUCK_LEVEL : BGM_LEVEL;
+    if (bgmGain && !bgmEl) {
+      if (target !== lastTarget) {
+        bgmGain.gain.cancelScheduledValues(AC.currentTime);
+        bgmGain.gain.setTargetAtTime(target, AC.currentTime, (target < lastTarget ? ATTACK : RELEASE) / 3);
+        lastTarget = target; ducked = want;
+      }
+    } else if (bgmEl) {
+      const tc = (target < elVol ? ATTACK : RELEASE) / 3;
+      elVol += (target - elVol) * (1 - Math.exp(-(1 / 60) / tc)); bgmEl.volume = Math.max(0, Math.min(1, elVol));
+    }
+  }
+  window.__seek = t => { os.currentTime = t; };
+  window.__audit = () => GATES.map(g => {
+    B.renderAt(ctx, g.at, []); const keep = gate; gate = g; const rows = [];
+    const T0 = gateTargets();
+    const steps = g.kind === 'seq' ? g.steps.map((st, i) => ({ i, st })) : g.kind === 'multi' ? (T0.length ? T0 : [null]).slice(0, 4).map((h, i) => ({ i, h })) : [{ i: 0 }];
+    for (const { i, st, h: hh } of steps) {
+      step = g.kind === 'seq' ? i : 0;
+      const T = gateTargets(), h = hh || T[0] || { r: 70, color: B.C.blue };
+      const q = qFor(g, st, h), k = KIND(h.color);
+      const set = (TAPS.scenes[g.scene] || {})[k] || TAPS.fallback[k] || TAPS.fallback.o, P = tapPlan(set, q, st && st.f);
+      rows.push({ k, q: +q.toFixed(2), f: P.s.f, target: +tapTarget(q).toFixed(1), out: +P.out.toFixed(1), peak: +P.peak.toFixed(1), say: g.say });
+    }
+    gate = keep; step = 0;
+    return { at: g.at, scene: g.scene, kind: g.kind, hint: g.hint, ref: TAPS.ref, rows };
+  });
+  window.__gate = () => ({ n: GATES.length, gi, gate: gate && { at: gate.at, kind: gate.kind, hint: gate.hint }, holdP: +holdP.toFixed(2), step, resumeAt, kinds: GATES.reduce((a, g) => (a[g.kind] = (a[g.kind] || 0) + 1, a), {}) });
+  window.__duck = () => ({ gain: bgmGain ? +bgmGain.gain.value.toFixed(3) : null, t: +os.currentTime.toFixed(2), ducked });
+
+  // ---------- gates: the story waits in the pauses the narrator left for the child ----------
+  // The narration plays complete (instruction → guiding 喔 → pause → praise). A gate stops at the start of the
+  // child's-turn pause; each tap answers with a 喔/啊/哇嗚 cut from this page's own narration, at the loudness
+  // the moment calls for (q: 0 = the page's softest … 1 = its loudest); then the story resumes before the praise.
+  //   kind: tap · multi (n taps) · seq (steps in order, each with its own target + loudness)
+  //   pick: 'any' · 'near:x,y' (screen px in the 1920×1080 frame) · '#rrggbb' (dot colour) · 'largest'
+  //   say:false → no tap sound (the narrator's own next syllable is the answer, e.g. the longest 喔)
+  const GATE_PLAN = window.GATE_PLAN;          // shared with the video (player/scenes/_gates.js)
+  const GATES = GATE_PLAN.map(g => ({ pick: 'any', say: true, n: g.kind === 'multi' ? g.n : g.kind === 'seq' ? g.steps.length : 1, ...g,
+    scene: (PAGES.find(p => g.at >= p.t0 && g.at < p.t1) || {}).id }));
+  let gateOn = true, gi = 0, gate = null, hold = null, holdP = 0, step = 0, gateAt = 0, resumeAt = 0;
+  const syncGate = () => { gi = GATES.findIndex(g => g.at > os.currentTime + .02); if (gi < 0) gi = GATES.length; gate = null; resumeAt = 0; $('cont').hidden = true; };
+  os.addEventListener('seeked', () => { if (!gate && !resumeAt) syncGate(); });
+  const visible = () => B.HITS.filter(h => h.x + h.r > 0 && h.x - h.r < B.W && h.y + h.r > 0 && h.y - h.r < B.H);
+  const curPick = () => gate.kind === 'seq' ? gate.steps[step].pick : gate.pick;
+  const curQ = () => gate.kind === 'seq' ? gate.steps[step].q : gate.q;
+  const qFor = (g, st, h) => g.kind === 'seq' ? st.q : g.q == null ? sizeQ(h) : g.kind === 'multi' ? Math.max(0, Math.min(1, g.q + (sizeQ(h) - .5) * .2)) : g.q;
+  const gateTargets = () => gate.kind === 'seq' && gate.free ? freeTargets(gate) : window.gateTargets(gate, gate.kind === 'seq' ? step : 0);
+  const isFree = g => g.kind === 'multi' || !!g.free;
+  // free pair (seq + free): any of the pair's dots, each answering with its own step's loudness
+  const freeTargets = g => [...new Set(g.steps.flatMap((_, i) => window.gateTargets(g, i)))];
+  const freeStep = (g, h) => g.steps.find((st, i) => window.gateTargets(g, i).some(t => t.color === h.color)) || g.steps[0];
+  function leaveGate() {
+    const g = gate; if (!g) return;
+    gate = null; hold = null; holdP = 0; step = 0; gi++; $('cont').hidden = true;
+    resumeAt = Math.max(tapUntil, performance.now() / 1000) + .15;
+    os.currentTime = g.resumeWeb ?? g.resume;
+  }
+  // one interaction landed: the dot answers (this page's voice, at the gate's loudness)
+  function answer(h) {
+    const st = gate.kind === 'seq' ? (gate.free ? freeStep(gate, h) : gate.steps[step]) : null;
+    const k = KIND(h.color), q = qFor(gate, st, h);
+    live.push({ x: h.x, y: h.y, r: h.r, color: h.color, at: performance.now() / 1000, text: gate.say ? WORD[k] : ' ' });
+    navigator.vibrate?.(18);
+    if (gate.say) return playTap(gate.scene, k, q, st && st.f, isFree(gate));
+    return Promise.resolve(0);
+  }
+  async function stepDone(h) {
+    if (isFree(gate)) {                 // free play: never moves on by itself
+      answer(h); step++;
+      if (step >= gate.n) $('cont').hidden = false;
+      return;
+    }
+    const dur = await answer(h);
+    step++;
+    if (step >= gate.n) {
+      const g = gate; gate = null; hold = null; holdP = 0; step = 0; gi++;
+      resumeAt = performance.now() / 1000 + (dur || 0) + .15;          // let the child's 喔 finish, then carry on
+      os.currentTime = g.resumeWeb ?? g.resume;
+    }
+  }
+  // a stop with cams: the camera eases (0.9 s) to cams[step] while the child plays, then hands back to the scene
+  let camA = null;
+  const easeIO = k => k < .5 ? 2 * k * k : 1 - Math.pow(-2 * k + 2, 2) / 2;
+  function gateCam(sc, c) {
+    const now = performance.now() / 1000, to = gate.cams[Math.min(step, gate.cams.length - 1)];
+    if (!camA || camA.step !== step) camA = { step, from: camA ? camA.cur : c, to: { x: to[0], y: to[1], z: to[2] }, t0: now };
+    const k = easeIO(Math.min(1, (now - camA.t0) / .9)), f = camA.from, T = camA.to;
+    return camA.cur = { x: f.x + (T.x - f.x) * k, y: f.y + (T.y - f.y) * k, z: f.z + (T.z - f.z) * k };
+  }
+  const drawGate = (ctx, now) => window.gatePrompt(ctx, gate, isFree(gate)
+    ? { el: now - gateAt, step: 0, done: 0, holdP: 0, pips: false, all: true }
+    : { el: now - gateAt, step: gate.kind === 'seq' ? step : 0, done: step, holdP });
+  function hitGate(x, y) {
+    const T = gateTargets();
+    if (!T.length) return { x, y, r: 70, color: B.C.blue };
+    let best = null;
+    for (const h of T) { const d = Math.hypot(h.x - x, h.y - y); if (d < Math.max(h.r * 1.3, 60) && (!best || d < best.d)) best = { ...h, d }; }
+    return best;
+  }
+
+  // ---------- immersive controls ----------
+  let idleTimer = 0;
+  function wake(ms = 2600) { document.body.classList.remove('idle'); clearTimeout(idleTimer); idleTimer = setTimeout(() => { if (!os.paused) document.body.classList.add('idle'); }, ms); }
+  document.addEventListener('pointermove', e => { if (e.pointerType === 'mouse') wake(); });
+  const pageAt = t => { const i = PAGES.findIndex(p => t >= p.t0 && t < p.t1); return i < 0 ? (t >= END ? PAGES.length - 1 : 0) : i; };
+  function goto(i) {
+    i = Math.max(0, Math.min(PAGES.length - 1, i));
+    gate = null; hold = null; holdP = 0; step = 0; resumeAt = 0; $('cont').hidden = true;
+    os.currentTime = PAGES[i].t0 + .001; $('next').classList.remove('wait'); syncGate();
+    if (os.paused && started) os.play();
+    prefetch(i); wake();
+  }
+  $('prev').onclick = e => { e.stopPropagation(); const i = pageAt(os.currentTime); goto(os.currentTime - PAGES[i].t0 > 2.5 ? i : i - 1); };
+  $('next').onclick = e => { e.stopPropagation(); goto(pageAt(os.currentTime) + 1); };
+  $('play').onclick = e => { e.stopPropagation(); if (gate) return; os.paused ? os.play() : os.pause(); wake(); };
+  os.onplay = () => { $('playIcon').innerHTML = '<path d="M7 5h4v14H7zM13 5h4v14h-4z"/>'; wake(); };
+  os.onpause = () => { $('playIcon').innerHTML = '<path d="M8 5v14l11-7z"/>'; if (!gate) document.body.classList.remove('idle'); };
+  $('gateBtn').onclick = e => { e.stopPropagation(); gateOn = !gateOn; $('gateBtn').classList.toggle('off', !gateOn); if (!gateOn && gate) { os.currentTime = gate.resume; gate = null; step = 0; gi++; $('cont').hidden = true; os.play(); } wake(); };
+  $('music').onclick = e => { e.stopPropagation(); bgmOn = !bgmOn; $('music').classList.toggle('off', !bgmOn); wake(); };
+  $('fs').onclick = e => { e.stopPropagation(); document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen?.().catch(() => {}); };
+  $('infoBtn').onclick = e => { e.stopPropagation(); $('info').hidden = false; if (!os.paused) { os.pause(); $('info').dataset.resume = 1; } };
+  const closeInfo = () => { $('info').hidden = true; if ($('info').dataset.resume) { delete $('info').dataset.resume; os.play(); } };
+  $('infoClose').onclick = closeInfo;
+  $('info').onclick = e => { if (e.target === $('info')) closeInfo(); };
+  document.addEventListener('keydown', e => {
+    if (!started) return;
+    if (e.code === 'Space') { e.preventDefault(); $('play').click(); }
+    if (e.code === 'ArrowRight') $('next').click();
+    if (e.code === 'ArrowLeft') $('prev').click();
+    if (e.code === 'Escape') closeInfo();
+  });
+  // window hidden (tab switch / Alt+Tab onto a covering window / minimise): pause the story and the music,
+  // and pick up exactly where it was when the page is visible again
+  let pausedByHide = false;
+  document.addEventListener('visibilitychange', () => {
+    if (document.hidden) { if (!os.paused) { os.pause(); pausedByHide = true; } AC?.suspend(); }
+    else { AC?.resume(); if (pausedByHide) { pausedByHide = false; if (!gate) os.play(); } }
+  });
+
+  // ---------- taps: a dot answers with this page's voice; empty paper shows the controls ----------
+  const live = [];
+  const toWorld = e => { const r = cv.getBoundingClientRect(); return [(e.clientX - r.left) / r.width * B.W, (e.clientY - r.top) / r.height * B.H]; };
+  for (const ev of ['pointerup', 'pointercancel', 'lostpointercapture']) cv.addEventListener(ev, () => { hold = null; });
+  cv.addEventListener('pointerdown', e => {
+    if (!started) return;
+    const [x, y] = toWorld(e);
+    if (gate) {
+      const h = hitGate(x, y);
+      if (!h) { wake(); return; }
+      try { cv.setPointerCapture(e.pointerId); } catch (_) {}
+      if (gate.kind === 'hold') hold = { h };
+      else stepDone(h);
+      return;
+    }
+    const page = PAGES[pageAt(os.currentTime)];
+    // only dots actually inside the frame (the camera can push some off-screen)
+    const VIS = B.HITS.filter(h => h.x + h.r > 0 && h.x - h.r < B.W && h.y + h.r > 0 && h.y - h.r < B.H);
+    let best = null;
+    for (const h of VIS) { const d = Math.hypot(h.x - x, h.y - y); if (d < Math.max(h.r, 44) && (!best || d < best.d)) best = { ...h, d }; }
+    if (!best && !VIS.length) best = { x, y, r: 60, color: B.C.blue, free: true };    // pages without tappable dots: the paper itself sings
+    if (!best) { wake(); return; }
+    // relative size among the dots on screen right now → which of the page's 喔 (quiet … loud)
+    const rs = VIS.map(h => h.r), lo = Math.min(...rs, best.r), hi = Math.max(...rs, best.r);
+    const q = best.free ? .5 : hi - lo < 8 ? Math.min(1, best.r / 220) : (best.r - lo) / (hi - lo);
+    const kind = KIND(best.color);
+    live.push({ ...best, at: performance.now() / 1000, text: WORD[kind] });
+    playTap(page.id, kind, q);
+  });
+
+  // ---------- start ----------
+  let started = false;
+  async function start() {
+    started = true; $('splash').hidden = true;
+    document.documentElement.requestFullscreen?.().catch(() => {});
+    await initAudio(); prefetch(0);
+    os.currentTime = 0; syncGate(); os.play(); wake();
+  }
+  $('go').disabled = false; $('go').textContent = '開始閱讀';
+  $('go').onclick = start;
+  $('cont').onclick = e => { e.stopPropagation(); leaveGate(); };
+
+  // ---------- frame loop ----------
+  let lastPage = -1;
+  (function loop() {
+    const t = started ? os.currentTime : 8.2;
+    if (started && !os.paused && t >= END - .05) { os.pause(); $('next').classList.add('wait'); }
+    const nowS = performance.now() / 1000;
+    // after the child's answer: resume the narration once their 喔 has finished
+    if (resumeAt && nowS >= resumeAt && started) { resumeAt = 0; os.play(); }
+    // reach a gate → stop at the start of the child's-turn pause and wait
+    if (started && gateOn && !gate && !resumeAt && !os.paused && gi < GATES.length && t >= GATES[gi].at) {
+      if (t > GATES[gi].at + .6) syncGate();               // jumped past it (seek) — don't rewind
+      else { gate = GATES[gi]; step = 0; holdP = 0; os.pause(); os.currentTime = gate.at; gateAt = nowS; }
+    }
+    if (gate && gate.kind === 'hold') {
+      holdP = hold ? Math.min(1, holdP + 1000 / 60 / gate.ms) : Math.max(0, holdP - 2000 / 60 / gate.ms);
+      if (hold && holdP >= 1) { const h = hold.h; hold = null; stepDone(h); }
+    }
+    // while waiting, let the narrator's last hit play out (≤ 1 s), then hold the frame — same rule as the video
+    if (!(gate && gate.cams)) camA = null;
+    window.CAM_OVERRIDE = gate && gate.cams ? gateCam : null;
+    B.renderAt(ctx, Math.min(gate ? window.gateFreezeTime(gate, nowS - gateAt) : t, END - .01), live);
+    if (gate) drawGate(ctx, nowS);
+    duck();
+    const pi = pageAt(t);
+    if (pi !== lastPage) { lastPage = pi; document.body.classList.toggle('blue', PAGES[pi].bg === 'blue'); prefetch(pi); }
+    $('chip').textContent = `${pi + 1} / ${PAGES.length}`;
+    const ended = started && (os.ended || t >= YT_AT); if ($('yt').hidden === ended) { $('yt').hidden = !ended; document.body.classList.toggle('ended', ended); }   // the book is over → the episode on YouTube
+    $('bar').style.width = `${Math.max(0, Math.min(1, t / END)) * 100}%`;
+    while (live.length && performance.now() / 1000 - live[0].at > 1) live.shift();
+    requestAnimationFrame(loop);
+  })();
+})();
+</script>
+</body>
+</html>

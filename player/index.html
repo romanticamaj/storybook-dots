@@ -1,0 +1,112 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>點點玩聲音 試做</title>
+<style>@font-face { font-family:"ChenYuluoyan 2.0 Thin"; src:url("fonts/ChenYuluoyan-2.0-Thin.ttf") format("truetype"); }</style>
+<style>
+  :root { --bg:#e9e4d8; --ink:#1b1a18; --blue:#1d47a8; --red:#d92a2a; --yellow:#f3c31c; }
+  * { box-sizing:border-box; }
+  html,body { margin:0; height:100%; background:var(--bg); color:var(--ink); font-family:"ChenYuluoyan 2.0 Thin","Microsoft JhengHei",sans-serif; }
+  body.render { background:#000; }
+  .wrap { max-width:1500px; margin:0 auto; padding:18px 16px 28px; }
+  h1 { font-size:22px; margin:0 0 12px; font-weight:700; letter-spacing:.04em; }
+  h1 small { font-weight:400; opacity:.6; font-size:15px; margin-left:8px; }
+  .stage { position:relative; width:100%; aspect-ratio:16/9; border-radius:10px; overflow:hidden; box-shadow:0 18px 40px rgba(40,30,15,.25); background:#f6f3eb; }
+  canvas { width:100%; height:100%; display:block; cursor:pointer; }
+  body.render .wrap { padding:0; max-width:none; }
+  body.render canvas { width:1920px; height:1080px; }
+  body.render .stage { width:1920px; height:1080px; border-radius:0; box-shadow:none; }
+  body.render .ui, body.render h1 { display:none; }
+  .ui { display:flex; flex-wrap:wrap; gap:10px; align-items:center; margin-top:14px; }
+  button { font:inherit; font-size:16px; border:2px solid var(--ink); background:#fbfaf6; border-radius:999px; padding:7px 16px; cursor:pointer; }
+  button.on { background:var(--blue); color:#fff; border-color:var(--blue); }
+  button .dot { display:inline-block; width:12px; height:12px; border-radius:50%; margin-right:6px; vertical-align:-1px; }
+  input[type=range] { flex:1; min-width:180px; accent-color:var(--blue); }
+  .time { font-variant-numeric:tabular-nums; min-width:110px; }
+  .hint { width:100%; font-size:14px; opacity:.65; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>點點玩聲音 <small>互動繪本試做 v2</small></h1>
+  <div class="stage"><canvas id="cv" width="1920" height="1080"></canvas></div>
+  <div class="ui">
+    <button data-seg="A"><span class="dot" style="background:var(--blue)"></span>A 開場：一顆藍點點</button>
+    <button data-seg="B"><span class="dot" style="background:var(--blue)"></span>B 跳點點：越來越快</button>
+    <button data-seg="C"><span class="dot" style="background:var(--red)"></span>C 吼叫比賽 → 吵架 → 和好</button>
+    <button id="play">▶ 播放</button>
+    <input id="scrub" type="range" min="0" max="1000" value="0">
+    <span class="time" id="time">0:00</span>
+    <div class="hint">點畫面上的點點，它會跟你說「喔！」（紅點說「啊！」）。空白鍵：播放／暫停。</div>
+  </div>
+</div>
+<audio id="au" src="../audio/mix.mp3" preload="auto"></audio>
+<script src="env.js"></script>
+<script src="lab/tex.js"></script>
+<script src="lab/style.js"></script>
+<script src="core.js"></script>
+<script src="scenes/manifest.js"></script>
+<script>
+(async () => {
+  const B = window.BOOK, cv = document.getElementById('cv'), ctx = cv.getContext('2d');
+  const au = document.getElementById('au'), scrub = document.getElementById('scrub');
+  const q = new URLSearchParams(location.search);
+  const RENDER = q.has('render');
+  if (RENDER) document.body.classList.add('render');
+  await document.fonts.load('48px "ChenYuluoyan 2.0 Thin"', '點點玩聲音喔啊');
+  await document.fonts.ready;
+  if (!document.fonts.check('48px "ChenYuluoyan 2.0 Thin"', '點點玩聲音喔啊')) throw new Error('handwritten font failed to load');
+  // load scene files (?scenes=p08,p09 loads only those; missing files are skipped)
+  const only = q.get('scenes');
+  const files = only ? only.split(',').map(f => f.endsWith('.js') ? f : f + '.js') : window.SCENE_FILES;
+  for (const f of files) {
+    await new Promise(res => { const s = document.createElement('script'); s.src = 'scenes/' + f; s.onload = res; s.onerror = () => { console.warn('scene file missing: ' + f); res(); }; document.head.appendChild(s); });
+  }
+  window.sortScenes();
+  B.buildPaper();
+  await STYLE.initStyle({ variant: 'photo' });
+  let seg = B.SEGMENTS[q.get('seg') || 'A'];
+  const live = [];
+  const draw = t => B.renderAt(ctx, t, live);
+
+  if (RENDER) {             // frame-exact export hook for the Playwright renderer
+    window.frame = t => { draw(t); return true; };
+    window.READY = true;
+    return;
+  }
+
+  const fmt = s => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}`;
+  function choose(k) {
+    seg = B.SEGMENTS[k];
+    document.querySelectorAll('[data-seg]').forEach(b => b.classList.toggle('on', b.dataset.seg === k));
+    au.currentTime = seg.t0; draw(seg.t0);
+  }
+  document.querySelectorAll('[data-seg]').forEach(b => b.onclick = () => { choose(b.dataset.seg); au.play(); });
+  const playBtn = document.getElementById('play');
+  playBtn.onclick = () => au.paused ? au.play() : au.pause();
+  au.onplay = () => playBtn.textContent = '❚❚ 暫停';
+  au.onpause = () => playBtn.textContent = '▶ 播放';
+  document.addEventListener('keydown', e => { if (e.code === 'Space') { e.preventDefault(); playBtn.click(); } });
+  scrub.oninput = () => { au.currentTime = seg.t0 + (seg.t1 - seg.t0) * scrub.value / 1000; draw(au.currentTime); };
+  cv.addEventListener('pointerdown', e => {
+    const r = cv.getBoundingClientRect(), x = (e.clientX - r.left) / r.width * B.W, y = (e.clientY - r.top) / r.height * B.H;
+    let best = null;
+    for (const h of B.HITS) { const d = Math.hypot(h.x - x, h.y - y); if (d < Math.max(h.r, 40) && (!best || d < best.d)) best = { ...h, d }; }
+    if (best) live.push({ ...best, at: performance.now() / 1000 });
+  });
+  choose(q.get('seg') || 'A');
+  (function loop() {
+    let t = au.currentTime;
+    if (t >= seg.t1) { au.pause(); t = seg.t1 - .001; au.currentTime = t; }
+    draw(t);
+    scrub.value = Math.round((t - seg.t0) / (seg.t1 - seg.t0) * 1000);
+    document.getElementById('time').textContent = `${fmt(t - seg.t0)} / ${fmt(seg.t1 - seg.t0)}`;
+    while (live.length && performance.now() / 1000 - live[0].at > 1) live.shift();
+    requestAnimationFrame(loop);
+  })();
+})();
+</script>
+</body>
+</html>

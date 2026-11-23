@@ -1,0 +1,17 @@
+import { chromium } from 'playwright-core';
+const [url, out, seek] = process.argv.slice(2);
+const b = await chromium.launch({ args: ['--autoplay-policy=no-user-gesture-required'] });
+const p = await b.newPage({ viewport: { width: 1400, height: 860 } });
+const errs = [];
+p.on('pageerror', e => errs.push(e.message)); p.on('console', m => m.type() === 'error' && errs.push(m.text()));
+await p.goto(url);
+await p.waitForFunction(() => !document.getElementById('go').disabled, null, { timeout: 90000 });
+await p.screenshot({ path: out + '-splash.jpg', quality: 80, type: 'jpeg' });
+await p.click('#go');
+await p.waitForTimeout(2500);
+if (seek) await p.evaluate(s => { document.querySelector('audio') }, seek);
+await p.screenshot({ path: out + '-play.jpg', quality: 80, type: 'jpeg' });
+await p.click('#infoBtn'); await p.waitForTimeout(300);
+await p.screenshot({ path: out + '-info.jpg', quality: 80, type: 'jpeg' });
+console.log('errors:', errs.length ? errs.join('\n') : 'none');
+await b.close();

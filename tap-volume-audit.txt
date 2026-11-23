@@ -1,0 +1,93 @@
+  27.1 A2   tap   換你！按一下說「喔！」
+        o0.5 A2-o1.mp3 → -20.6 dBFS (target -20.6, peak -12.7)
+  37.5 A2   tap   輕輕點，小聲說「喔」
+        o0 A2-o0.mp3 → -27.6 dBFS (target -27.6, peak -17.7)
+  46.2 A2   hold  用力按住，大聲說「喔！」
+        o1 A2-o2.mp3 → -13.6 dBFS (target -13.6, peak -6.3)
+  61.0 A3   seq   換你囉！一個一個按
+        o0.15 A3-o1.mp3 → -25.5 dBFS (target -25.5, peak -18.5)
+        o0.15 A3-o1.mp3 → -25.5 dBFS (target -25.5, peak -18.5)
+        o1 A3-o4.mp3 → -13.6 dBFS (target -13.6, peak -7.1)
+  79.5 p08  seq   換你！越來越大聲
+        o0.1 p08-o0.mp3 → -26.2 dBFS (target -26.2, peak -17.6)
+        o0.4 p08-o1.mp3 → -22 dBFS (target -22, peak -14.6)
+        o0.75 p08-o2.mp3 → -17.1 dBFS (target -17.1, peak -9.2)
+        o1 p08-o3.mp3 → -13.6 dBFS (target -13.6, peak -7.3)
+  95.7 p09  seq   換你！越來越小聲
+        o1 p09-o4.mp3 → -13.6 dBFS (target -13.6, peak -5.7)
+        o0.6 p09-o2.mp3 → -19.2 dBFS (target -19.2, peak -12.6)
+        o0.3 p09-o1.mp3 → -23.4 dBFS (target -23.4, peak -14.7)
+        o0 p09-o0.mp3 → -27.6 dBFS (target -27.6, peak -15.5)
+ 119.3 p10  seq   換你囉！用力按，數三個「喔」
+        o0.8 p10-o2.mp3 → -16.4 dBFS (target -16.4, peak -8.4)
+        o0.8 p10-o2.mp3 → -16.4 dBFS (target -16.4, peak -8.4)
+        o0.8 p10-o2.mp3 → -16.4 dBFS (target -16.4, peak -8.4)
+ 137.4 B1   tap   把手指放在第一個點
+        (no tap sound — the narrator answers)
+ 183.8 p12  multi 好多「喔！」快快按
+        o0.48 p12-o2.mp3 → -20.9 dBFS (target -20.9, peak -14.1)
+        o0.48 p12-o2.mp3 → -20.9 dBFS (target -20.9, peak -14.1)
+        o0.48 p12-o2.mp3 → -20.9 dBFS (target -20.9, peak -14.1)
+        o0.48 p12-o2.mp3 → -20.9 dBFS (target -20.9, peak -14.1)
+ 209.6 p13  hold  深吸一口氣……按住不放！
+        (no tap sound — the narrator answers)
+ 237.3 p14  tap   準備跳水！按一下
+        (no tap sound — the narrator answers)
+ 259.6 p15  multi 把「喔」戳破！
+        o0.6 p15-o2.mp3 → -19.2 dBFS (target -19.2, peak -7.7)
+        o0.45 p15-o2.mp3 → -21.3 dBFS (target -21.3, peak -9.8)
+        o0.44 p15-o2.mp3 → -21.5 dBFS (target -21.5, peak -10)
+        o0.43 p15-o2.mp3 → -21.6 dBFS (target -21.6, peak -10.1)
+ 293.1 p16  hold  按住，抖抖抖說「喔～」
+        o0.6 p16-o2.mp3 → -19.2 dBFS (target -19.2, peak -11.6)
+ 308.9 p17  hold  按住，哭著說「喔……」
+        o0.5 p17-o2.mp3 → -20.6 dBFS (target -20.6, peak -9.6)
+ 327.4 p18  tap   按紅色點點，說「啊！」
+        a1 p18-a0.mp3 → -13.6 dBFS (target -13.6, peak -2.3)
+ 345.3 p19  seq   找朋友一起玩！
+        o0.6 p19-o2.mp3 → -19.2 dBFS (target -19.2, peak -11)
+        a0.6 p19-a1.mp3 → -19.2 dBFS (target -19.2, peak -8)
+ 365.3 p20  seq   用機器人的聲音說話
+        o0.6 p20-o2.mp3 → -19.2 dBFS (target -19.2, peak -9.2)
+        a0.6 p20-a1.mp3 → -19.2 dBFS (target -19.2, peak -7.9)
+ 370.8 p21  multi 搔搔癢！快快按
+        o0.55 p21-o2.mp3 → -19.8 dBFS (target -19.8, peak -14.4)
+        a0.56 p21-a1.mp3 → -19.8 dBFS (target -19.8, peak -12.4)
+        o0.56 p21-o2.mp3 → -19.8 dBFS (target -19.8, peak -14.4)
+        a0.56 p21-a1.mp3 → -19.8 dBFS (target -19.8, peak -12.4)
+ 417.7 p22  multi 編一首自己的歌！
+        o0.56 p22-o2.mp3 → -19.7 dBFS (target -19.7, peak -5.3)
+        o0.57 p22-o2.mp3 → -19.7 dBFS (target -19.7, peak -5.3)
+        a0.46 p22-a1.mp3 → -21.2 dBFS (target -21.2, peak -8.9)
+        a0.59 p22-a1.mp3 → -19.3 dBFS (target -19.3, peak -7)
+ 471.1 C1   hold  按住藍色選手，準備吼！
+        (no tap sound — the narrator answers)
+ 492.4 C2   multi 吵架囉！快快按
+        o0.8 C2-o3.mp3 → -16.4 dBFS (target -16.4, peak -7)
+        a1 C2-a2.mp3 → -13.6 dBFS (target -13.6, peak -7.3)
+ 512.1 C3   seq   用最溫柔的聲音說
+        o0 C3-o0.mp3 → -27.6 dBFS (target -27.6, peak -19.7)
+        a0 C3-a0.mp3 → -27.6 dBFS (target -27.6, peak -16.8)
+ 530.1 p27  tap   跟黃色朋友問好！
+        w1 w.mp3 → -13.6 dBFS (target -13.6, peak -6.1)
+ 535.0 p28  multi 帶它們去散步
+        o0.43 p28-o2.mp3 → -21.6 dBFS (target -21.6, peak -11)
+        a0.43 p28-a1.mp3 → -21.5 dBFS (target -21.5, peak -5.7)
+        w0.43 w.mp3 → -21.6 dBFS (target -21.6, peak -14.1)
+        o0.43 p28-o2.mp3 → -21.6 dBFS (target -21.6, peak -11)
+ 594.2 p30  multi 換你！一起跳
+        o0.66 p30-o3.mp3 → -18.3 dBFS (target -18.3, peak -9.1)
+ 605.6 p31  tap   開車囉！按一下
+        o0.6 p31-o2.mp3 → -19.2 dBFS (target -19.2, peak -10.6)
+ 644.5 p32  multi 你家的小鳥怎麼唱？
+        o0.5 p32-o2.mp3 → -20.6 dBFS (target -20.6, peak -12.4)
+ 663.6 p33  multi 說一句沒人聽得懂的話
+        o0.52 p33-o2.mp3 → -20.3 dBFS (target -20.3, peak -9.8)
+        a0.46 p33-a1.mp3 → -21.2 dBFS (target -21.2, peak -11.3)
+        o0.4 p33-o2.mp3 → -22 dBFS (target -22, peak -11.5)
+        a0.47 p33-a1.mp3 → -21 dBFS (target -21, peak -11.1)
+ 673.0 p34  hold  按住扭蛋機，轉一下！
+        (no tap sound — the narrator answers)
+ 690.2 p35  multi 放煙火！
+        o0.71 p35-o1.mp3 → -17.6 dBFS (target -17.6, peak -7.9)
+errors: none

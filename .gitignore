@@ -1,0 +1,8 @@
+node_modules/
+# audio masters, renders and trials stay on Google Drive (STORYBOOK_MASTER)
+audio/
+final/
+trial/
+clips/
+asr/chunks/
+*.log

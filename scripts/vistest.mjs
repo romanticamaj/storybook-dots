@@ -1,0 +1,13 @@
+import { chromium } from 'playwright-core';
+const b = await chromium.launch({ args: ['--autoplay-policy=no-user-gesture-required'] }); const p = await b.newPage();
+await p.goto(process.argv[2]); await p.waitForFunction(() => !document.getElementById('go').disabled, null, { timeout: 90000 });
+await p.click('#go'); await p.waitForTimeout(2000);
+const st = () => p.evaluate(() => ({ t: window.__duck().t, ac: window.__acState?.() }));
+const hide = h => p.evaluate(h => { Object.defineProperty(document, 'hidden', { value: h, configurable: true }); Object.defineProperty(document, 'visibilityState', { value: h ? 'hidden' : 'visible', configurable: true }); document.dispatchEvent(new Event('visibilitychange')); }, h);
+await p.evaluate(() => window.__seek(130)); await p.waitForTimeout(800);
+console.log('playing:', (await st()).t);
+await hide(true); await p.waitForTimeout(1500); const a = (await st()).t; await p.waitForTimeout(800);
+console.log('hidden 2.3 s: t', a, '→', (await st()).t, '(should not move)');
+await hide(false); await p.waitForTimeout(1000);
+console.log('visible again: t', (await st()).t, '(should be moving again)');
+await b.close();

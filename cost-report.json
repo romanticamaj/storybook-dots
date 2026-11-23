@@ -1,0 +1,39 @@
+{
+ "label": "點點玩聲音 片尾卡片樣式",
+ "since": "2026-11-23T07:11:44.711139+00:00",
+ "until": "2026-11-23T07:14:05.054636+00:00",
+ "claude": {
+  "rows": [
+   {
+    "model": "claude-opus-5-5",
+    "priced_as": "claude-opus-5-5",
+    "turns": 7,
+    "input": 16,
+    "output": 4714,
+    "cache_read": 1347700,
+    "cache_write_5m": 0,
+    "cache_write_1h": 7454,
+    "usd": 0.42
+   }
+  ],
+  "total": {
+   "turns": 7,
+   "input": 16,
+   "output": 4714,
+   "cache_read": 1347700,
+   "cache_write_5m": 0,
+   "cache_write_1h": 7454
+  },
+  "usd": 0.42,
+  "transcripts": 1
+ },
+ "higgsfield": {
+  "rows": [],
+  "credits": 0.0,
+  "usd_per_credit": 0.053,
+  "usd": 0.0
+ },
+ "total_usd": 0.42,
+ "deliverables": [],
+ "note": ""
+}

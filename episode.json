@@ -1,0 +1,30 @@
+{
+  "series": "other",
+  "ep": null,
+  "title_zh": "點點玩聲音",
+  "subtitle": "按一按，跟點點一起說「喔！」",
+  "theme": "互動繪本",
+  "tags_theme": [
+    "互動繪本",
+    "聲音遊戲",
+    "大聲小聲"
+  ],
+  "style_short": null,
+  "style_blurb": null,
+  "source_note": {
+    "title": "點點玩聲音",
+    "author": "赫威・托雷（Hervé Tullet）",
+    "translator": "周婉湘",
+    "publisher": "上誼文化"
+  },
+  "video": "final/點點玩聲音_full.mp4",
+  "thumbnail": "youtube/cover.jpg",
+  "playlists": [
+    "PLdIJcwZzcAj5oTx6kA1rurRiBlAONUO8r"
+  ],
+  "publish_at": null,
+  "category": "27",
+  "language": "zh-Hant",
+  "video_id": "spiZiILeJXw",
+  "uploaded_at": "2026-11-14T13:34:14+08:00"
+}
