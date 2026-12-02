@@ -142,5 +142,14 @@
   "hf_credits": 0.0,
   "hf_usd": 0.0,
   "total_usd": 1.67
+ },
+ {
+  "label": "清理＋commit/push",
+  "since": "2026-11-23T07:32:00+00:00",
+  "until": "2026-11-23T08:31:10.126086+00:00",
+  "claude_usd": 0.88,
+  "hf_credits": 0.0,
+  "hf_usd": 0.0,
+  "total_usd": 0.88
  }
 ]

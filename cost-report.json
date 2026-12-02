@@ -1,30 +1,30 @@
 {
- "label": "點點玩聲音 搬到 garyhsieh",
- "since": "2026-11-23T07:14:05.054636+00:00",
- "until": "2026-11-23T07:32:01.130788+00:00",
+ "label": "清理＋commit/push",
+ "since": "2026-11-23T07:32:00+00:00",
+ "until": "2026-11-23T08:31:10.126086+00:00",
  "claude": {
   "rows": [
    {
     "model": "claude-opus-5-5",
     "priced_as": "claude-opus-5-5",
-    "turns": 31,
-    "input": 62,
-    "output": 14121,
-    "cache_read": 3342211,
+    "turns": 21,
+    "input": 46,
+    "output": 9168,
+    "cache_read": 2818151,
     "cache_write_5m": 0,
-    "cache_write_1h": 90179,
-    "usd": 1.67
+    "cache_write_1h": 17134,
+    "usd": 0.88
    }
   ],
   "total": {
-   "turns": 31,
-   "input": 62,
-   "output": 14121,
-   "cache_read": 3342211,
+   "turns": 21,
+   "input": 46,
+   "output": 9168,
+   "cache_read": 2818151,
    "cache_write_5m": 0,
-   "cache_write_1h": 90179
+   "cache_write_1h": 17134
   },
-  "usd": 1.67,
+  "usd": 0.88,
   "transcripts": 1
  },
  "higgsfield": {
@@ -33,7 +33,7 @@
   "usd_per_credit": 0.053,
   "usd": 0.0
  },
- "total_usd": 1.67,
+ "total_usd": 0.88,
  "deliverables": [],
  "note": ""
 }
